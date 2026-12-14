@@ -238,14 +238,16 @@ The CSV has no colours at all: it is text.
 ### The Excel options
 
 `ExcelOptions`, every option optional. It is plain JSON: it can be stored, or come from a menu of
-your own. An option the grid does not know (`header`: the header row is always there), or a value
-an option does not take (`rows: 'some'`, a sheet name Excel does not take), rejects the promise
-with a `TypeError`.
+your own. An option the grid does not know, or a value an option does not take (`rows: 'some'`,
+`header: false`: the header row is always there, a sheet name Excel does not take), rejects the
+promise with a `TypeError`.
 
 | option | default | |
 | --- | --- | --- |
 | `rows` | `'all'` | `'all'`: the rows the filter lets through, sorted. `'selected'`: the selected rows. `'range'`: the rows of the selected range of cells. See [the rows](#the-rows) |
 | `fields` | the layout (`'range'`: the range's) | the fields, in order, see [the columns](#the-columns-and-their-labels) |
+| `header` | `'label'` | the header row: `'label'` the column labels, `'field'` the field names as they are, see [the columns](#the-columns-and-their-labels) |
+| `labels` | none | a header of your own for some fields, wins over `header` |
 | `sheetName` | `'Sheet1'` | the name of the sheet |
 | `colors` | `true` | the colours of the columns: the rules' as the cells' own, the bars, scales and icons as Excel's conditional formatting. `false`: none, see [Colours](#colours) |
 
@@ -317,8 +319,20 @@ const file = await gridInterface.getExcel({ fields: ['id', 'name', 'email'] });
 
 The header has the labels the grid's header shows: the label the user gave the column in the column
 settings (`format.label`), else the column's `label`, else the datasource field's `label`, else the
-field name prettified (`first_name` is `First Name`). The CSV export can
-leave its header line out with `header: false`; an Excel file always has its header row.
+field name prettified (`first_name` is `First Name`).
+
+`header: 'field'` writes the field names as they are instead, `first_name` - for a file another
+program reads. `labels` gives some fields a header of your own; it wins over `header`, and a field
+not in it keeps the header `header` gives it. Both exports take both options:
+
+```ts
+const labels = [{ attribute: 'born', label: 'Født' }];
+const text = gridInterface.getCsv({ header: 'field', labels }); // 'name,Født\r\n...'
+const file = await gridInterface.getExcel({ header: 'field', labels });
+```
+
+The CSV export can also leave its header line out with `header: false` (`true` is `'label'`); an
+Excel file always has its header row.
 
 ## CSV
 
@@ -440,7 +454,8 @@ own. An option the grid does not know, or a value an option does not take (`rows
 | --- | --- | --- |
 | `rows` | `'all'` | `'all'`: the rows the filter lets through, sorted. `'selected'`: the selected rows. `'range'`: the rows of the selected range of cells |
 | `fields` | the layout (`'range'`: the range's) | the fields, in order |
-| `header` | `true` | a first line with the column labels |
+| `header` | `true` | the first line: the column labels (`true`, `'label'`), the field names as they are (`'field'`), none (`false`) |
+| `labels` | none | a header of your own for some fields, wins over `header` |
 | `formatted` | `true` | the values as the cells show them; `false` as they are stored |
 | `separator` | `','` | `';'` for Excel in a locale with a decimal comma, `'\t'` tab separated |
 | `bom` | `true` for `downloadCsv()`, `false` for `getCsv()` | a UTF-8 BOM first, for Excel |

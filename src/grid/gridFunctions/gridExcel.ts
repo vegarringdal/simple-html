@@ -25,9 +25,8 @@ import {
 import { rangeBlock } from './cellRanges';
 import { numberOverrideOf } from './cellText';
 import { getCellType } from './getCellType';
-import { getColumnLabel } from './getColumnLabel';
 import { getLayoutFields } from './getLayoutFields';
-import { cellText, downloadBlob, show } from './gridCsv';
+import { assertLabels, cellText, downloadBlob, exportLabels, show } from './gridCsv';
 
 /**
  * The grid's side of the Excel export: which rows and fields, their labels, widths and typed values.
@@ -51,7 +50,7 @@ type ExcelMethod = 'getExcel' | 'downloadExcel';
 /**
  * every key of ExcelOptions, for the check of an options object from plain JavaScript
  */
-const OPTION_KEYS: readonly (keyof ExcelOptions)[] = ['rows', 'fields', 'sheetName', 'colors'];
+const OPTION_KEYS: readonly (keyof ExcelOptions)[] = ['rows', 'fields', 'header', 'labels', 'sheetName', 'colors'];
 
 /**
  * The .xlsx file of the grid's rows as a Blob, see {@link ExcelOptions}. The rows and their values
@@ -87,7 +86,7 @@ export async function downloadGridExcel(gridInterface: GridInterface<any>, filen
  */
 export function gridSheet(gridInterface: GridInterface<any>, method: ExcelMethod, options: ExcelOptions): XlsxSheet {
     assertExcelOptions(method, options);
-    const { rows = 'all', sheetName = 'Sheet1', colors = true } = options;
+    const { rows = 'all', header = 'label', sheetName = 'Sheet1', colors = true } = options;
     const datasource = gridInterface.getDatasource();
 
     // 'range': the cells of the range made last, as the CSV export takes them; no range is no fields
@@ -97,7 +96,8 @@ export function gridSheet(gridInterface: GridInterface<any>, method: ExcelMethod
     const fields = options.fields ?? (rows === 'range' ? block.fields : getLayoutFields(gridInterface));
 
     const widths = layoutWidths(gridInterface);
-    const columns = fields.map((field) => ({ label: getColumnLabel({ gridInterface }, field), width: widths.get(field) }));
+    const labels = exportLabels(gridInterface, fields, header, options.labels);
+    const columns = fields.map((field, i) => ({ label: labels[i], width: widths.get(field) }));
 
     // 'all': what the filter lets through, sorted - grouped, the rows of collapsed groups too, no
     // group rows. 'selected': the selected rows that are displayed, in the same order. 'range': the
@@ -407,17 +407,22 @@ function assertExcelOptions(method: ExcelMethod, options: unknown): asserts opti
     }
     for (const key of Object.keys(options)) {
         if (!OPTION_KEYS.includes(key as keyof ExcelOptions)) {
-            const why = key === 'header' ? ' (an Excel file always has the header row)' : '';
-            throw new TypeError(`${method}(): unknown option '${key}'${why}, the options are ${OPTION_KEYS.join(', ')}`);
+            throw new TypeError(`${method}(): unknown option '${key}', the options are ${OPTION_KEYS.join(', ')}`);
         }
     }
-    const { rows, fields, sheetName, colors } = options as ExcelOptions;
+    const { rows, fields, header, labels, sheetName, colors } = options as ExcelOptions;
     if (rows !== undefined && rows !== 'all' && rows !== 'selected' && rows !== 'range') {
         throw new TypeError(`${method}(): rows is 'all', 'selected' or 'range', got ${show(rows)}`);
     }
     if (fields !== undefined && !(Array.isArray(fields) && fields.every((field) => typeof field === 'string'))) {
         throw new TypeError(`${method}(): fields is a list of field names, got ${show(fields)}`);
     }
+    if (header !== undefined && header !== 'label' && header !== 'field') {
+        throw new TypeError(
+            `${method}(): header is 'label' or 'field' (an Excel file always has the header row), got ${show(header)}`
+        );
+    }
+    assertLabels(method, labels);
     if (sheetName !== undefined) {
         assertSheetName(sheetName, `${method}()`);
     }

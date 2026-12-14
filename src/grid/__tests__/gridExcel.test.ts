@@ -347,6 +347,21 @@ describe('getExcel - fields, labels and widths', () => {
         expect(header).toEqual(shown);
     });
 
+    it("expect header: 'field' to write the field names as they are, 'label' the labels", async () => {
+        const config: GridConfig = { ...columns('name', 'first_name'), columns: { name: { label: 'Full name' } } };
+        const { gridInterface } = await mountGrid(config, [{ name: 'Ann', first_name: 'A' }]);
+        expect((await excelRows(gridInterface, { header: 'field' }))[0]).toEqual(['name', 'first_name']);
+        expect((await excelRows(gridInterface, { header: 'label' }))[0]).toEqual(['Full name', 'First Name']);
+    });
+
+    it('expect labels to win over header, the fields not in it to keep their header', async () => {
+        const config: GridConfig = { ...columns('name', 'first_name', 'age'), columns: { name: { label: 'Full name' } } };
+        const { gridInterface } = await mountGrid(config, [{ name: 'Ann', first_name: 'A', age: 30 }]);
+        const labels = [{ attribute: 'first_name', label: 'Fornavn' }];
+        expect((await excelRows(gridInterface, { labels }))[0]).toEqual(['Full name', 'Fornavn', 'Age']);
+        expect((await excelRows(gridInterface, { header: 'field', labels }))[0]).toEqual(['name', 'Fornavn', 'age']);
+    });
+
     it('expect the sheet name option, Sheet1 by default', async () => {
         const { gridInterface } = await mountGrid(columns('name'), people(), peopleFields);
         expect((await readSheet(await gridInterface.getExcel())).sheetName).toBe('Sheet1');
@@ -660,7 +675,10 @@ describe('getExcel - options', () => {
         [null, 'takes an options object'],
         [['rows'], 'takes an options object'],
         [{ row: 'selected' }, "unknown option 'row'"],
-        [{ header: false }, "unknown option 'header' (an Excel file always has the header row)"],
+        [{ header: false }, "header is 'label' or 'field' (an Excel file always has the header row), got false"],
+        [{ header: 'name' }, "header is 'label' or 'field'"],
+        [{ labels: { name: 'Navn' } }, 'labels is a list of { attribute, label }'],
+        [{ labels: [{ attribute: 'name' }] }, 'labels is a list of { attribute, label }'],
         [{ formatted: true }, "unknown option 'formatted'"],
         [{ separator: ';' }, "unknown option 'separator'"],
         [{ rows: 'some' }, `rows is 'all', 'selected' or 'range', got "some"`],

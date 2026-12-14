@@ -24,6 +24,25 @@ export type CsvSeparator = ',' | ';' | '\t';
 export const CSV_SEPARATORS: readonly CsvSeparator[] = [',', ';', '\t'];
 
 /**
+ * A header of your own for a field, in the `labels` option of the CSV and the Excel export
+ * (`CsvOptions`, `ExcelOptions`).
+ *
+ * @example
+ * ```ts
+ * import type { ExportLabel } from '@simple-html/grid';
+ *
+ * const labels: ExportLabel[] = [{ attribute: 'first_name', label: 'Fornavn' }];
+ * gridInterface.downloadCsv('people.csv', { header: 'field', labels });
+ * ```
+ */
+export interface ExportLabel {
+    /** the field */
+    attribute: string;
+    /** its header in the file */
+    label: string;
+}
+
+/**
  * What `gridInterface.getCsv()` and `gridInterface.downloadCsv()` export, and how. Every option is
  * optional, and the object is plain JSON - it can be stored, or come from a menu of your own.
  *
@@ -31,7 +50,8 @@ export const CSV_SEPARATORS: readonly CsvSeparator[] = [',', ';', '\t'];
  * | --- | --- | --- |
  * | `rows` | `'all'` | `'all'`: every row the filter lets through, in the sort order. `'selected'`: the selected rows. `'range'`: the rows of the selected range of cells |
  * | `fields` | the layout (`'range'`: the range's) | the fields to export, in order |
- * | `header` | `true` | a first line with the column labels |
+ * | `header` | `true` | a first line with the column labels (`true` or `'label'`), the field names as they are (`'field'`), or none (`false`) |
+ * | `labels` | none | a header of your own for some fields: `[{ attribute: 'name', label: 'Navn' }]` - wins over `header` |
  * | `formatted` | `true` | the values as the grid shows them; `false` the values themselves |
  * | `separator` | `','` | `';'` for Excel in a locale with a decimal comma |
  * | `bom` | `true` for `downloadCsv()`, `false` for `getCsv()` | a UTF-8 byte order mark first |
@@ -82,11 +102,23 @@ export interface CsvOptions {
     fields?: string[];
 
     /**
-     * A first line with the label of each column, default `true`: the label the grid's header shows -
-     * the column's `label`, else the datasource field's `label`, else the field name prettified
-     * (`first_name` is `First Name`).
+     * The first line, the header, default `true` - the same as the Excel export's `header`, and `false`:
+     * - `true` or `'label'`: the label the grid's header shows - the label the user gave the column in
+     *   the column settings, else the column's `label`, else the datasource field's `label`, else the
+     *   field name prettified (`first_name` is `First Name`)
+     * - `'field'`: the field name as it is, `first_name`, not prettified - for a file a program reads
+     * - `false`: no header line
+     *
+     * A field in `labels` gets its label from there instead (not with `false`).
      */
-    header?: boolean;
+    header?: boolean | 'label' | 'field';
+
+    /**
+     * A header of your own for some fields: `[{ attribute: 'first_name', label: 'Fornavn' }]`. It wins
+     * over `header`; a field not in the list keeps the header `header` gives it. A field in the list
+     * twice gets the first. A formula in one is escaped as any label (`escapeFormulas`).
+     */
+    labels?: ExportLabel[];
 
     /**
      * Default `true`: each value as the grid shows it, the text of the field's formatter - `12,5` with

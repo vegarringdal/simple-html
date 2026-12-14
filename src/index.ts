@@ -63,7 +63,7 @@ export type { ColorRule, PaletteColor, RuleColor, RuleCondition, RuleWeek } from
 export type { CheckboxFormat, ColumnFormat, DateFormat, LinkFormat, NumberFormat, TypeFormats } from './grid/columnFormat';
 export { convertGridConfig, type ExportedGrid, GRID_CONFIG_VERSION } from './grid/configVersion';
 export { type CreateGridOptions, createGrid } from './grid/createGrid';
-export type { CsvOptions, CsvSeparator } from './grid/csv';
+export type { CsvOptions, CsvSeparator, ExportLabel } from './grid/csv';
 export type { ColorScaleFormat, DataBarFormat, IconSetFormat, IconSetName } from './grid/dataBars';
 export { DATE_PRESETS, type DatePreset } from './grid/datePresets';
 export type { FindResult } from './grid/findResult';

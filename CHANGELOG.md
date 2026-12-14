@@ -1,5 +1,10 @@
 # Changelog
 
+- **2026.12.14** (>6.0.0):
+  The CSV and the Excel export take `header: 'field'`, the field names as they are in the header, not the
+  labels (`'label'`, the default, keeps the labels), and `labels: [{ attribute, label }]`, a header of your
+  own for some fields (the `ExportLabel` type) - it wins over `header`. The CSV's `header` still takes `true` and `false`.
+
 ## 6.0.0 (2026-11-27)
 
 v6 is a rewrite of the v5 grid. The datasource is typed and owns the fields, their types, formatters and
