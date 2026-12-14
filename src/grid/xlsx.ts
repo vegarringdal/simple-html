@@ -1,3 +1,4 @@
+import type { ExportLabel } from './csv';
 import { type ZipOptions, zip } from './zip';
 
 /**
@@ -42,14 +43,16 @@ import { type ZipOptions, zip } from './zip';
  * | --- | --- | --- |
  * | `rows` | `'all'` | `'all'`: every row the filter lets through, in the sort order. `'selected'`: the selected rows. `'range'`: the rows of the selected range of cells |
  * | `fields` | the layout (`'range'`: the range's) | the fields to export, in order |
+ * | `header` | `'label'` | the header row: `'label'` the column labels, `'field'` the field names as they are |
+ * | `labels` | none | a header of your own for some fields: `[{ attribute: 'name', label: 'Navn' }]` - wins over `header` |
  * | `sheetName` | `'Sheet1'` | the name of the sheet |
  * | `colors` | `true` | the colours of the columns: the colour rules' as the cells' own, the data bars, colour scales and icon sets as Excel's conditional formatting. `false`: none |
  *
- * The file always has the header row (the column labels, bold), frozen, with an autofilter over it
- * and every row, and is always a flat list: a row per data row, no group rows, no outline, no totals.
+ * The file always has the header row (bold), frozen, with an autofilter over it and every row, and
+ * is always a flat list: a row per data row, no group rows, no outline, no totals.
  *
- * An option with a value it does not know (`rows: 'some'`, `sheetName: 'a/b'`), or a key it does
- * not know (`header`: the header row is always there), throws a `TypeError`.
+ * An option with a value it does not know (`rows: 'some'`, `sheetName: 'a/b'`, `header: false`: the
+ * header row is always there), or a key it does not know, throws a `TypeError`.
  *
  * @example
  * ```ts
@@ -64,6 +67,9 @@ import { type ZipOptions, zip } from './zip';
  *
  * // the values without the colours of the grid
  * await gridInterface.downloadExcel('plain.xlsx', { colors: false });
+ *
+ * // the field names as the header, for a file another program reads - and one header of your own
+ * await gridInterface.downloadExcel('raw.xlsx', { header: 'field', labels: [{ attribute: 'born', label: 'Født' }] });
  * ```
  */
 export interface ExcelOptions {
@@ -92,6 +98,24 @@ export interface ExcelOptions {
      * width, a field of the layout the width of its column.
      */
     fields?: string[];
+
+    /**
+     * The text of the header row, default `'label'`:
+     * - `'label'`: the label the grid's header shows - the label the user gave the column in the column
+     *   settings, else the column's `label`, else the datasource field's `label`, else the field name
+     *   prettified (`first_name` is `First Name`)
+     * - `'field'`: the field name as it is, `first_name`, not prettified - for a file a program reads
+     *
+     * A field in `labels` gets its label from there instead.
+     */
+    header?: 'label' | 'field';
+
+    /**
+     * A header of your own for some fields: `[{ attribute: 'first_name', label: 'Fornavn' }]`. It wins
+     * over `header`; a field not in the list keeps the header `header` gives it. A field in the list
+     * twice gets the first.
+     */
+    labels?: ExportLabel[];
 
     /**
      * The name of the sheet, default `'Sheet1'`. Excel's rules: 1 to 31 characters, none of

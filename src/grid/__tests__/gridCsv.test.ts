@@ -163,6 +163,26 @@ describe('getCsv - fields and labels', () => {
         expect(lines(gridInterface.getCsv({ header: false }))).toEqual(['Ann,30', 'Bob,20']);
     });
 
+    it("expect header: 'field' to write the field names as they are, true and 'label' the labels", async () => {
+        const config: GridConfig = { ...columns('name', 'first_name'), columns: { name: { label: 'Full name' } } };
+        const { gridInterface } = await mountGrid(config, [{ name: 'Ann', first_name: 'A' }]);
+        expect(lines(gridInterface.getCsv({ header: 'field' }))[0]).toBe('name,first_name');
+        expect(lines(gridInterface.getCsv({ header: 'label' }))[0]).toBe('Full name,First Name');
+        expect(lines(gridInterface.getCsv({ header: true }))[0]).toBe('Full name,First Name');
+    });
+
+    it('expect labels to win over header, the fields not in it to keep their header, a formula escaped', async () => {
+        const config: GridConfig = { ...columns('name', 'first_name', 'age'), columns: { name: { label: 'Full name' } } };
+        const { gridInterface } = await mountGrid(config, [{ name: 'Ann', first_name: 'A', age: 30 }]);
+        const labels = [
+            { attribute: 'first_name', label: 'Fornavn' },
+            { attribute: 'age', label: '=1+1' }
+        ];
+        expect(lines(gridInterface.getCsv({ labels }))[0]).toBe("Full name,Fornavn,'=1+1");
+        expect(lines(gridInterface.getCsv({ header: 'field', labels }))[0]).toBe("name,Fornavn,'=1+1");
+        expect(lines(gridInterface.getCsv({ header: false, labels }))).toEqual(['Ann,A,30']);
+    });
+
     it('expect an empty text for no fields', async () => {
         const { gridInterface } = await mountGrid(columns('name'), people(), peopleFields);
         expect(gridInterface.getCsv({ fields: [] })).toBe('');
@@ -336,7 +356,9 @@ describe('getCsv - options', () => {
         [{ fields: 'name' }, 'fields is a list of field names'],
         [{ fields: ['name', 1] }, 'fields is a list of field names'],
         [{ separator: '|' }, "separator is ',', ';' or '\\t'"],
-        [{ header: 'yes' }, 'header is true or false'],
+        [{ header: 'yes' }, "header is true, false, 'label' or 'field'"],
+        [{ labels: 'name' }, 'labels is a list of { attribute, label }'],
+        [{ labels: [{ attribute: 'name', label: 1 }] }, 'labels is a list of { attribute, label }'],
         [{ formatted: 1 }, 'formatted is true or false'],
         [{ bom: 'true' }, 'bom is true or false'],
         [{ escapeFormulas: null }, 'escapeFormulas is true or false']

@@ -451,7 +451,9 @@ keyboard.
   its value, not by the field type. Excel (`xlsx.ts`, `zip.ts`, `gridExcel.ts`) has no dependency: the zip
   uses `CompressionStream`. Numbers, dates and booleans keep their types, and display formats become Excel
   number formats where Excel has one. The sheet always has a bold frozen header, an autofilter and a flat
-  list. Colour rules are written as static fills, and bars, scales and icons as `<conditionalFormatting>`.
+  list. Both exports build the header with `exportLabels()` (`gridCsv.ts`): `labels` first, then
+  `header` - the grid's labels or the raw field names. The CSV's `header` also takes `true`/`false`
+  (on/off, from before), so its values are a superset of Excel's. Colour rules are written as static fills, and bars, scales and icons as `<conditionalFormatting>`.
   Downloads use a detached `<a download>`, because an open modal dialog makes the page inert.
 - Import (`importDialog.ts`, `importRows.ts`, `importFile.ts`, `xlsxRead.ts`, `unzip.ts`): one dialog for a
   file, a drop and a paste, with the column mapping shown first. A plain Ctrl+V in a cell never adds rows.

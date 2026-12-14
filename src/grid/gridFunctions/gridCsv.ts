@@ -1,6 +1,6 @@
 import { assertOptions } from '../../datasource/assertOptions';
 import type { Entity } from '../../datasource/entity';
-import { buildCsv, CSV_SEPARATORS, type CsvOptions, escapeFormula, rawValueText } from '../csv';
+import { buildCsv, CSV_SEPARATORS, type CsvOptions, type ExportLabel, escapeFormula, rawValueText } from '../csv';
 import type { GridInterface } from '../gridInterface';
 import { rangeBlock } from './cellRanges';
 import { numberOverrideOf } from './cellText';
@@ -29,6 +29,7 @@ const OPTION_KEYS: readonly (keyof CsvOptions)[] = [
     'rows',
     'fields',
     'header',
+    'labels',
     'formatted',
     'separator',
     'bom',
@@ -38,7 +39,7 @@ const OPTION_KEYS: readonly (keyof CsvOptions)[] = [
 /**
  * the options that are booleans
  */
-const BOOLEAN_KEYS: readonly (keyof CsvOptions)[] = ['header', 'formatted', 'bom', 'escapeFormulas'];
+const BOOLEAN_KEYS: readonly (keyof CsvOptions)[] = ['formatted', 'bom', 'escapeFormulas'];
 
 /**
  * How long downloadCsv() and downloadExcel() keep the file's object URL before they free it. The download starts after
@@ -66,7 +67,10 @@ export function gridCsv(gridInterface: GridInterface<any>, method: CsvMethod, op
     const safeText = (text: string) => (escapeFormulas ? escapeFormula(text) : text);
 
     // the labels are text, a formula in one is escaped too
-    const labels = header ? fields.map((field) => safeText(getColumnLabel({ gridInterface }, field))) : null;
+    const labels =
+        header === false
+            ? null
+            : exportLabels(gridInterface, fields, header === true ? 'label' : header, options.labels).map(safeText);
 
     // 'all': what the filter lets through, sorted - grouped, the rows of collapsed groups too, no
     // group rows. 'selected': the selected rows that are displayed, in the same order. 'range': the
@@ -83,6 +87,49 @@ export function gridCsv(gridInterface: GridInterface<any>, method: CsvMethod, op
     );
 
     return buildCsv(labels, records, { separator, bom });
+}
+
+/**
+ * The header of the CSV and the Excel export, a text for each field:
+ * - the field's label in `labels`, when it has one (the first, when it has two)
+ * - else with `header: 'label'` the label the grid's header shows (getColumnLabel), with `'field'`
+ *   the field name as it is, `first_name`
+ */
+export function exportLabels(
+    gridInterface: GridInterface<any>,
+    fields: string[],
+    header: 'label' | 'field',
+    labels: ExportLabel[] | undefined
+): string[] {
+    return fields.map(
+        (field) =>
+            labels?.find((each) => each.attribute === field)?.label ??
+            (header === 'field' ? field : getColumnLabel({ gridInterface }, field))
+    );
+}
+
+/**
+ * The `labels` option is checked: a list of `{ attribute, label }`, both text.
+ * @throws a `TypeError` naming the option and what it takes
+ */
+export function assertLabels(method: string, labels: unknown) {
+    if (
+        labels !== undefined &&
+        !(
+            Array.isArray(labels) &&
+            labels.every(
+                (each) =>
+                    typeof each === 'object' &&
+                    each !== null &&
+                    typeof each.attribute === 'string' &&
+                    typeof each.label === 'string'
+            )
+        )
+    ) {
+        throw new TypeError(
+            `${method}(): labels is a list of { attribute, label }, e.g. [{ attribute: 'name', label: 'Name' }], got ${show(labels)}`
+        );
+    }
 }
 
 /**
@@ -185,7 +232,7 @@ function assertCsvOptions(method: CsvMethod, options: unknown): asserts options 
             throw new TypeError(`${method}(): unknown option '${key}', the options are ${OPTION_KEYS.join(', ')}`);
         }
     }
-    const { rows, fields, separator } = options as CsvOptions;
+    const { rows, fields, separator, header, labels } = options as CsvOptions;
     if (rows !== undefined && rows !== 'all' && rows !== 'selected' && rows !== 'range') {
         throw new TypeError(`${method}(): rows is 'all', 'selected' or 'range', got ${show(rows)}`);
     }
@@ -195,6 +242,10 @@ function assertCsvOptions(method: CsvMethod, options: unknown): asserts options 
     if (separator !== undefined && !CSV_SEPARATORS.includes(separator)) {
         throw new TypeError(`${method}(): separator is ',', ';' or '\\t', got ${show(separator)}`);
     }
+    if (header !== undefined && typeof header !== 'boolean' && header !== 'label' && header !== 'field') {
+        throw new TypeError(`${method}(): header is true, false, 'label' or 'field', got ${show(header)}`);
+    }
+    assertLabels(method, labels);
     for (const key of BOOLEAN_KEYS) {
         const value = (options as CsvOptions)[key];
         if (value !== undefined && typeof value !== 'boolean') {
